@@ -1,0 +1,89 @@
+import pandas as pd
+import numpy as np
+
+def calculate_variable_importance(df, score_col, base_points, pdo):
+    """
+    Calculates variable importance using Leave-One-Out (LOO) Log Odds.
+    Uses the PRE-CALCULATED 'score' column from the input data.
+
+    Parameters:
+    -----------
+    df : pd.DataFrame
+        DataFrame containing variable points AND the final score.
+    score_col : str
+        The name of the column containing the final Total Score.
+    base_points : int
+        Scorecard Base points (e.g., 500).
+    pdo : int
+        Points to Double Odds (e.g., 50).
+        
+    Returns:
+    --------
+    pd.Series
+        Percentage importance for each variable.
+    """
+    
+    # 1. Define Log Odds Formula
+    # Formula: =(LN(2)/PDO) * (TotalScore - Base)
+    def get_log_odds(score_val):
+        return (np.log(2) / pdo) * (score_val - base_points)
+
+    # 2. Get Total Log Odds using the PROVIDED Score column
+    # (No need to manually sum variables or add intercept anymore)
+    total_log_odds = get_log_odds(df[score_col])
+
+    # 3. Identify Feature Columns (All columns except the Score column)
+    feature_cols = [col for col in df.columns if col != score_col]
+    
+    # DataFrame to store absolute differences
+    loo_diffs = pd.DataFrame(index=df.index, columns=feature_cols)
+
+    # 4. Leave-One-Out Loop
+    for col in feature_cols:
+        # Calculate LOO Score: Simply subtract this variable's points from the Total Score
+        loo_score = df[score_col] - df[col]
+        
+        # Calculate Log Odds for this LOO score
+        loo_log_odds = get_log_odds(loo_score)
+        
+        # Calculate Magnitude of Impact
+        loo_diffs[col] = (total_log_odds - loo_log_odds).abs()
+
+    # 5. Aggregation & Normalization
+    mean_importance = loo_diffs.mean()
+    importance_percentage = (mean_importance / mean_importance.sum()) * 100
+    
+    return importance_percentage
+
+# ==========================================
+# TEST WITH YOUR EXACT DATA STRUCTURE
+# ==========================================
+
+# Data now includes the 'final_score' column directly
+data = {
+    'var_a': [30, 10],   
+    'var_b': [20, 20],   
+    'var_c': [-12, -10], 
+    'var_d': [6, 0],
+    # The score includes the variables + intercept (560)
+    # Case 1: 30+20-12+6 + 560 = 604
+    # Case 2: 10+20-10+0 + 560 = 580
+    'final_score': [604, 580] 
+}
+
+df_input = pd.DataFrame(data)
+
+# Constants
+BASE = 500
+PDO = 50
+
+# Run function specifying that 'final_score' is the total score column
+final_results = calculate_variable_importance(
+    df=df_input, 
+    score_col='final_score', 
+    base_points=BASE, 
+    pdo=PDO
+)
+
+print("--- Variable Importance (%) ---")
+print(final_results.round(0))
