@@ -1,0 +1,151 @@
+def f_underscore(
+    dataframe,
+    y_actual_col,
+    y_pred_col,
+    positive_label=1
+):
+    """
+    Calculate the F₁-score (F underscore) for a binary classification task
+    using first principles and only built-in Python functionality.
+
+    --------------------------------------------------------------------
+    WHAT THIS FUNCTION DOES
+    --------------------------------------------------------------------
+    This function computes:
+        - Precision
+        - Recall
+        - F₁-score (F underscore)
+
+    based on actual labels and predicted labels provided inside a
+    user-supplied "data frame".
+
+    The F₁-score is defined as:
+
+        Precision = TP / (TP + FP)
+        Recall    = TP / (TP + FN)
+        F₁-score  = 2 * (Precision * Recall) / (Precision + Recall)
+
+    --------------------------------------------------------------------
+    EXPECTED DATA FORMAT
+    --------------------------------------------------------------------
+    The "dataframe" must be an iterable (such as a list or tuple) of
+    dictionary-like rows. Each row must support key-based access:
+
+        row[column_name]
+
+    No external libraries (e.g., pandas, numpy) are required or used.
+
+    --------------------------------------------------------------------
+    INPUT PARAMETERS
+    --------------------------------------------------------------------
+    dataframe : iterable of dict
+        Collection of rows containing actual and predicted values.
+
+    y_actual_col : str
+        Key name for the actual (ground-truth) label column.
+
+    y_pred_col : str
+        Key name for the predicted label column.
+
+    positive_label : any, default = 1
+        Value representing the positive class.
+
+    --------------------------------------------------------------------
+    OUTPUT
+    --------------------------------------------------------------------
+    A dictionary with the following keys:
+
+        {
+            "precision": float,
+            "recall": float,
+            "f_underscore": float,
+            "true_positive": int,
+            "false_positive": int,
+            "false_negative": int
+        }
+
+    If a division by zero occurs, the corresponding metric is returned
+    as 0.0.
+
+    --------------------------------------------------------------------
+    DUMMY DATASET (EXAMPLE)
+    --------------------------------------------------------------------
+    Below is a very small dummy dataset that can be used directly with
+    this function:
+
+        dummy_data = [
+            {"y_actual": 1, "y_pred": 1},  # True Positive
+            {"y_actual": 0, "y_pred": 1},  # False Positive
+            {"y_actual": 1, "y_pred": 0},  # False Negative
+            {"y_actual": 0, "y_pred": 0}   # True Negative (ignored in F1)
+        ]
+
+    --------------------------------------------------------------------
+    HOW TO USE THIS FUNCTION
+    --------------------------------------------------------------------
+    Step 1: Define your dataset
+        dummy_data = [
+            {"y_actual": 1, "y_pred": 1},
+            {"y_actual": 0, "y_pred": 1},
+            {"y_actual": 1, "y_pred": 0},
+            {"y_actual": 0, "y_pred": 0}
+        ]
+
+    Step 2: Call the function
+        result = f_underscore(
+            dataframe=dummy_data,
+            y_actual_col="y_actual",
+            y_pred_col="y_pred"
+        )
+
+    Step 3: Access results
+        result["precision"]
+        result["recall"]
+        result["f_underscore"]
+
+    --------------------------------------------------------------------
+    """
+
+    true_positive = 0
+    false_positive = 0
+    false_negative = 0
+
+    for row in dataframe:
+        actual = row[y_actual_col]
+        predicted = row[y_pred_col]
+
+        if predicted == positive_label and actual == positive_label:
+            true_positive += 1
+        elif predicted == positive_label and actual != positive_label:
+            false_positive += 1
+        elif predicted != positive_label and actual == positive_label:
+            false_negative += 1
+
+    # Precision
+    precision_denominator = true_positive + false_positive
+    if precision_denominator == 0:
+        precision = 0.0
+    else:
+        precision = true_positive / precision_denominator
+
+    # Recall
+    recall_denominator = true_positive + false_negative
+    if recall_denominator == 0:
+        recall = 0.0
+    else:
+        recall = true_positive / recall_denominator
+
+    # F underscore (F1-score)
+    if precision + recall == 0:
+        f_score = 0.0
+    else:
+        f_score = 2 * precision * recall / (precision + recall)
+
+    return {
+        "precision": precision,
+        "recall": recall,
+        "f_underscore": f_score,
+        "true_positive": true_positive,
+        "false_positive": false_positive,
+        "false_negative": false_negative,
+    }
