@@ -1,0 +1,12 @@
+import re
+
+dic_name = {}
+
+for i in df1["Reg place name"]:
+    words = re.split(r"[ -]+", i.lower())
+
+    if len(words) > 2:
+        acronym = ''.join(word[0] for word in words)
+        dic_name[i] = words + [acronym]
+    else:
+        dic_name[i] = words
