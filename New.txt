@@ -1,0 +1,53 @@
+import pandas as pd
+import re
+
+# -----------------------------
+# Normalize helper
+# -----------------------------
+def normalize(x):
+    if pd.isna(x):
+        return ""
+    return re.sub(r'[^a-z ]', ' ', x.lower()).strip()
+
+
+# -----------------------------
+# Build keyword dictionary (your logic, simplified)
+# -----------------------------
+region_keywords = {}
+
+for name in df1["Reg place name"]:
+    words = re.split(r"[ -]+", name.lower())
+    keys = words.copy()
+
+    if len(words) > 2:
+        keys.append("".join(w[0] for w in words))  # acronym
+
+    region_keywords[name] = keys
+
+
+# -----------------------------
+# Name → Code mapping
+# -----------------------------
+name_to_code = dict(zip(df1["Reg place name"], df1["Reg place Code"]))
+
+
+# -----------------------------
+# Normalize address column
+# -----------------------------
+df["address_norm"] = df["Address snipped"].apply(normalize)
+
+
+# -----------------------------
+# Mapping function
+# -----------------------------
+def get_code(address):
+    for name, keys in region_keywords.items():
+        if any(k in address for k in keys):
+            return name_to_code[name]
+    return None
+
+
+# -----------------------------
+# Apply
+# -----------------------------
+df["Reg place Code"] = df["address_norm"].apply(get_code)
